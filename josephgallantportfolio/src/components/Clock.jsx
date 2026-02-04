@@ -1,5 +1,5 @@
 import "./Clock.css";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const Clock = () => {
   const CLOCK_PADDING = 64;
@@ -16,99 +16,85 @@ const Clock = () => {
   const [minRangeValue, setMinRangeValue] = useState(DEFAULT_MIN_RANGE);
   const [maxRangeValue, setMaxRangeValue] = useState(DEFAULT_MAX_RANGE);
 
-  // Default values for 9 and 15 range
-  const [rangeXPos, setRangeXPos] = useState(444);
-  const [rangeWidth, setRangeWidth] = useState(240);
+  // Display the range properly with the default values on load
+  const rangeXPos = CLOCK_PADDING + DIGITS_WIDTH / 2 + DIGITS_WIDTH * minRangeValue;
+  const rangeWidth = Math.abs(maxRangeValue - minRangeValue) * DIGITS_WIDTH;
 
-  const [options, setOptions] = useState([]);
+  // Populate the options to use for the Min and Max range Selects
+  const options = Array.from(
+      { length: MAX_HOURS - MIN_HOURS + 1 },
+      (_, i) => (i + MIN_HOURS).toString()
+  );
 
-  const now = new Date();
-
-  const [hours, setHours] = useState(now.getHours() + now.getMinutes() / 60);
-  const [minutes, setMinutes] = useState(now.getMinutes());
-  const [seconds, setSeconds] = useState(now.getSeconds());
+  const [hours, setHours] = useState(0);
+  const [seconds, setSeconds] = useState(0);
 
   // Time left in minutes
-  const [hoursLeft, setHoursLeft] = useState(0);
   const [minutesLeft, setMinutesLeft] = useState(0);
 
+  const intervalRef = useRef(null);
+
+  // Update the value of the time remaining and the range displayed when the minRange or maxRange change
+  // Also handles the clock ticks (handleTimer)
   useEffect(() => {
-    // Populate the options array that will be used for the select components
-    let opts = [];
+    handleTimer();
+    
+    intervalRef.current = setInterval(handleTimer, 1000);
 
-    for (let i = MIN_HOURS; i <= MAX_HOURS; i++) {
-      opts.push(i.toString());
-    }
-
-    setOptions(opts);
-
-    // Update the time
-    setInterval(() => {
-      const currTime = new Date();
-
-      setSeconds(currTime.getSeconds());
-      setMinutes(currTime.getMinutes());
-      setHours(currTime.getHours() + currTime.getMinutes() / 60);
-
-      // If the time is under the minimum range, we only need to calculate
-      // the difference between the maximum and minimum range
-      if (
-        currTime.getHours() < minRangeValue ||
-        (currTime.getHours() == maxRangeValue && currTime.getMinutes() == 0)
-      ) {
-        setHoursLeft(maxRangeValue - minRangeValue);
-        setMinutesLeft(0);
-      } else {
-        if (
-          currTime.getHours() < maxRangeValue ||
-          (currTime.getHours() === 0 && currTime.getMinutes() > 0)
-        ) {
-          const minLeft =
-            maxRangeValue * 60 -
-            (currTime.getHours() * 60 + currTime.getMinutes());
-
-          setHoursLeft(parseInt(minLeft / 60));
-          setMinutesLeft(minLeft % 60);
-        } else {
-          setHoursLeft(0);
-          setMinutesLeft(0);
-        }
-      }
-    }, 1000);
-  }, []);
-
-  // Update when the minRange or maxRange change
-  useEffect(() => {
-    resizeRange();
+    return () => clearInterval(intervalRef.current);
   }, [minRangeValue, maxRangeValue]);
 
   const handleMinRangeChange = (value) => {
-    if (parseInt(value) < maxRangeValue) {
-      setMinRangeValue(value);
+    const minRangeNumber = parseInt(value);
+
+    if (minRangeNumber < maxRangeValue) {
+      setMinRangeValue(minRangeNumber);
     } else {
       alert(
-        "The value must be less than the max value. Please select a different value."
+        "The value must be less than the maximum value. Please select a different value."
       );
     }
   };
 
   const handleMaxRangeChange = (value) => {
-    if (parseInt(value) > minRangeValue) {
-      setMaxRangeValue(value);
+    const maxRangeNumber = parseInt(value);
+
+    if (maxRangeNumber > minRangeValue) {
+      setMaxRangeValue(maxRangeNumber);
     } else {
       alert(
-        "The value must be greater than the min value. Please select a different value."
+        "The value must be greater than the minimum value. Please select a different value."
       );
     }
   };
 
-  const resizeRange = () => {
-    let diff = Math.abs(maxRangeValue - minRangeValue);
+  const handleTimer = () => {
+    const currTime = new Date();
 
-    setRangeWidth(diff * DIGITS_WIDTH);
-    setRangeXPos(
-      CLOCK_PADDING + DIGITS_WIDTH / 2 + DIGITS_WIDTH * minRangeValue
-    );
+    setHours(currTime.getHours() + currTime.getMinutes() / 60);
+    setSeconds(currTime.getSeconds());
+
+    const minMinutes = minRangeValue * 60;
+    const maxMinutes = maxRangeValue * 60;
+
+    const currentMinutes = currTime.getHours() * 60 + currTime.getMinutes();
+
+    // After active range
+    if (currentMinutes >= maxMinutes) {
+      setMinutesLeft(0);
+      return;
+    }
+
+    // Before active range
+    if (currentMinutes < minMinutes) {
+      const total = maxMinutes - minMinutes;
+      setMinutesLeft(total);
+      return;
+    }
+
+    // During active range
+    const remaining = maxMinutes - currentMinutes;
+    setMinutesLeft(remaining);
   };
 
   return (
@@ -153,10 +139,10 @@ const Clock = () => {
           <span id="seconds">{seconds}</span>
         </div>
         <div id="time-left">
-          <h3>Active Hours Remaining</h3>
-          <span className={hoursLeft < 1 ? "red" : ""}>
-            {hoursLeft.toFixed(0)} Hour(s), {minutesLeft.toFixed(0)} Minute(s)
-          </span>
+          <h3>Active Time Remaining</h3>        
+            <span className={!minutesLeft ? "red" : ""}>
+              {Math.floor(minutesLeft / 60).toFixed(0)} Hour(s), {(minutesLeft % 60).toFixed(0)} Minute(s)
+            </span>
         </div>
       </div>
       <div id="clock-min-max">
