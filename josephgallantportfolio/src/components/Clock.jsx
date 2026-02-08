@@ -5,20 +5,23 @@ const Clock = () => {
   const CLOCK_PADDING = 64;
   const DIGITS_WIDTH = 40;
 
-  // Range used to populate the options in select component
+  // Range value used to populate the options in select components
   const MIN_HOURS = 0;
   const MAX_HOURS = 24;
+  const HOURS_INCREMENT = 3;
 
-  // Default values for the minimum and maximum range
-  const DEFAULT_MIN_RANGE = 9;
-  const DEFAULT_MAX_RANGE = 17;
+  // Default values for the Start Time and End Time
+  const DEFAULT_START_TIME = 9;
+  const DEFAULT_END_TIME = 17;
 
-  const [minRangeValue, setMinRangeValue] = useState(DEFAULT_MIN_RANGE);
-  const [maxRangeValue, setMaxRangeValue] = useState(DEFAULT_MAX_RANGE);
+  const CLOCK_SEPARATOR = '|';
+
+  const [startTimeValue, setStartTimeValue] = useState(DEFAULT_START_TIME);
+  const [endTimeValue, setEndTimeValue] = useState(DEFAULT_END_TIME);
 
   // Display the range properly with the default values on load
-  const rangeXPos = CLOCK_PADDING + DIGITS_WIDTH / 2 + DIGITS_WIDTH * minRangeValue;
-  const rangeWidth = Math.abs(maxRangeValue - minRangeValue) * DIGITS_WIDTH;
+  const rangeXPos = CLOCK_PADDING + DIGITS_WIDTH / 2 + DIGITS_WIDTH * startTimeValue;
+  const rangeWidth = Math.abs(endTimeValue - startTimeValue) * DIGITS_WIDTH;
 
   // Populate the options to use for the Min and Max range Selects
   const options = Array.from(
@@ -26,15 +29,33 @@ const Clock = () => {
       (_, i) => (i + MIN_HOURS).toString()
   );
 
-  const [hours, setHours] = useState(0);
-  const [seconds, setSeconds] = useState(0);
+  const [time, setTime] = useState(new Date());
+
 
   // Time left in minutes
   const [minutesLeft, setMinutesLeft] = useState(0);
 
   const intervalRef = useRef(null);
 
-  // Update the value of the time remaining and the range displayed when the minRange or maxRange change
+  let clockDigitElements = [];
+
+  for (let i = MIN_HOURS;i <= MAX_HOURS; i += HOURS_INCREMENT) {
+    // Even numbers are large, odd numbers are small
+    let isLargeDigit = i % (HOURS_INCREMENT * 2) == 0;
+
+    clockDigitElements.push(<li key={`digit-${i}`} className = {isLargeDigit ? "large-digit": "small-digit"}>{i}</li>)
+
+    // Add the separators if not at the end
+    if (i < MAX_HOURS) {
+          clockDigitElements.push(
+      <li key={`separator-${i}-1`}>{CLOCK_SEPARATOR}</li>,
+      <li key={`separator-${i}-2`}>{CLOCK_SEPARATOR}</li>
+  );
+    }
+  }
+
+
+  // Update the value of the time remaining and the range displayed when the Start Time or End Time change
   // Also handles the clock ticks (handleTimer)
   useEffect(() => {
     handleTimer();
@@ -42,13 +63,13 @@ const Clock = () => {
     intervalRef.current = setInterval(handleTimer, 1000);
 
     return () => clearInterval(intervalRef.current);
-  }, [minRangeValue, maxRangeValue]);
+  }, [startTimeValue, endTimeValue]);
 
-  const handleMinRangeChange = (value) => {
-    const minRangeNumber = parseInt(value);
+  const handleStartTimeChange = (value) => {
+    const startTimeNumber = parseInt(value);
 
-    if (minRangeNumber < maxRangeValue) {
-      setMinRangeValue(minRangeNumber);
+    if (startTimeNumber < endTimeValue) {
+      setStartTimeValue(startTimeNumber);
     } else {
       alert(
         "The value must be less than the maximum value. Please select a different value."
@@ -56,11 +77,11 @@ const Clock = () => {
     }
   };
 
-  const handleMaxRangeChange = (value) => {
-    const maxRangeNumber = parseInt(value);
+  const handleEndTimeChange = (value) => {
+    const endTimeNumber = parseInt(value);
 
-    if (maxRangeNumber > minRangeValue) {
-      setMaxRangeValue(maxRangeNumber);
+    if (endTimeNumber > startTimeValue) {
+      setEndTimeValue(endTimeNumber);
     } else {
       alert(
         "The value must be greater than the minimum value. Please select a different value."
@@ -71,28 +92,27 @@ const Clock = () => {
   const handleTimer = () => {
     const currTime = new Date();
 
-    setHours(currTime.getHours() + currTime.getMinutes() / 60);
-    setSeconds(currTime.getSeconds());
+    setTime(currTime);
 
-    const minMinutes = minRangeValue * 60;
-    const maxMinutes = maxRangeValue * 60;
+    const minMinutes = startTimeValue * 60;
+    const maxMinutes = endTimeValue * 60;
 
     const currentMinutes = currTime.getHours() * 60 + currTime.getMinutes();
 
-    // After active range
+    // After active time range
     if (currentMinutes >= maxMinutes) {
       setMinutesLeft(0);
       return;
     }
 
-    // Before active range
+    // Before active time range
     if (currentMinutes < minMinutes) {
       const total = maxMinutes - minMinutes;
       setMinutesLeft(total);
       return;
     }
 
-    // During active range
+    // During active time range
     const remaining = maxMinutes - currentMinutes;
     setMinutesLeft(remaining);
   };
@@ -103,59 +123,35 @@ const Clock = () => {
       <div id="linear-clock">
         <div id="clock-numbers">
           <ul>
-            <li className="large-digit">0</li>
-            <li>|</li>
-            <li>|</li>
-            <li className="small-digit">3</li>
-            <li>|</li>
-            <li>|</li>
-            <li className="large-digit">6</li>
-            <li>|</li>
-            <li>|</li>
-            <li className="small-digit">9</li>
-            <li>|</li>
-            <li>|</li>
-            <li className="large-digit">12</li>
-            <li>|</li>
-            <li>|</li>
-            <li className="small-digit">15</li>
-            <li>|</li>
-            <li>|</li>
-            <li className="large-digit">18</li>
-            <li>|</li>
-            <li>|</li>
-            <li className="small-digit">21</li>
-            <li>|</li>
-            <li>|</li>
-            <li className="large-digit">24</li>
+            {clockDigitElements.map((element) => element)}
           </ul>
         </div>
         <div
           id="clock-range"
           style={{ width: rangeWidth, left: rangeXPos }}
         ></div>
-        <div id="clock-hand" style={{ left: hours * DIGITS_WIDTH }}></div>
+        <div id="clock-hand" style={{ left: (time.getHours() + (time.getMinutes() / 60)) * DIGITS_WIDTH }}>|</div>
         <div id="clock-seconds">
-          <span id="seconds">{seconds}</span>
+          <span id="seconds">{time.getSeconds()}</span>
         </div>
         <div id="time-left">
           <h3>Active Time Remaining</h3>        
-            <span className={!minutesLeft ? "red" : ""}>
+            <span className={!minutesLeft ? "red" : minutesLeft < 60 ? "yellow" : null}>
               {Math.floor(minutesLeft / 60).toFixed(0)} Hour(s), {(minutesLeft % 60).toFixed(0)} Minute(s)
             </span>
         </div>
       </div>
-      <div id="clock-min-max">
-        <div id="min-range">
-          <label htmlFor="minRangeSelect">Minimum Range</label>
+      <div id="clock-start-end">
+        <div id="start-time">
+          <label htmlFor="startTimeSelect">Start Time</label>
           <br />
           <select
-            name="minRangeSelect"
-            id="minRangeSelect"
+            name="startTimeSelect"
+            id="startTimeSelect"
             onChange={(e) => {
-              handleMinRangeChange(e.target.value);
+              handleStartTimeChange(e.target.value);
             }}
-            value={minRangeValue}
+            value={startTimeValue}
           >
             {options.map((opt) => (
               <option key={opt} value={opt}>
@@ -164,16 +160,16 @@ const Clock = () => {
             ))}
           </select>
         </div>
-        <div id="max-range">
-          <label htmlFor="maxRangeSelect">Maximum Range</label>
+        <div id="end-time">
+          <label htmlFor="endTimeSelect">End Time</label>
           <br />
           <select
-            name="maxRangeSelect"
-            id="maxRangeSelect"
+            name="endTimeSelect"
+            id="endTimeSelect"
             onChange={(e) => {
-              handleMaxRangeChange(e.target.value);
+              handleEndTimeChange(e.target.value);
             }}
-            value={maxRangeValue}
+            value={endTimeValue}
           >
             {options.map((opt) => (
               <option key={opt} value={opt}>
