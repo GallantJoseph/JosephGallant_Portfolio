@@ -12,9 +12,6 @@ const Navigation = () => {
           <Link to="/Projects">Projects</Link>
         </li>
         <li>
-          <Link to="/Gallery">Gallery</Link>
-        </li>
-        <li>
           <Link to="/Clock">Clock</Link>
         </li>
         <li>
