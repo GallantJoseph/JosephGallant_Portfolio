@@ -14,8 +14,7 @@
 }
 
 #main-nav a {
-  color: rgba(255, 255, 255, 0.8);
-  text-decoration: overline;
+  color: rgba(255, 255, 255, 0.85);
   text-decoration-color: rgba(255, 255, 255, 0);
   transition: 0.3s;
 }
@@ -25,7 +24,7 @@
 }
 
 #main-nav a:hover {
-  text-decoration-line: overline;
-  text-decoration-color: rgba(255, 255, 255, 0.8);
+  text-decoration-line: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.85);
   transition: 0.3s;
 }

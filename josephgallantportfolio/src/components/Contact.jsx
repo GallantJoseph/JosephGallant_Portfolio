@@ -3,7 +3,7 @@ const Contact = () => {
     <section id="contact-section">
       <h2>Contact Me</h2>
 
-      <div class="content-box">
+      <div className="content-box">
         <h3>You can contact me via email, or through my LinkedIn Profile</h3>
         <p>
           Email:{" "}
